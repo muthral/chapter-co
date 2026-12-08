@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin · Chapter &amp; Co.</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>
+body{padding:0}.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 80px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.tabs{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap}
+.tab{padding:10px 20px;border-radius:999px;border:1.5px solid var(--clay);background:none;font:600 .93rem var(--sans);color:var(--brown-d);cursor:pointer}
+.tab.on{background:var(--espresso);border-color:var(--espresso);color:var(--paper)}
+.panel{background:var(--paper);border-radius:var(--r);padding:22px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th{text-align:left;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--sand);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--sand);vertical-align:middle}
+.sm{padding:7px 14px;font-size:.84rem}.danger{color:var(--brick);border-color:var(--brick)}
+.bar-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+select,.apply-dialog textarea{padding:10px 14px;border-radius:12px;border:1.5px solid var(--sand);background:#fffdf8;font:inherit}
+.login{max-width:380px;margin:12vh auto;background:var(--paper);padding:34px;border-radius:var(--r)}
+.login input{width:100%;padding:13px 16px;border-radius:14px;border:1.5px solid var(--sand);background:#fffdf8;font:inherit;margin:6px 0 12px}
+.apply-dialog{width:min(560px,94vw)}.apply-dialog .btn{margin-top:6px}.chk{display:flex;gap:10px;align-items:center;margin-top:14px}.chk input{width:auto}
+.hint{font-size:.8rem;color:var(--muted);margin-top:4px}.hide{display:none}
+</style></head><body>
+<div id="login" class="login hide">
+  <h2>Admin login</h2><p class="fine">Chapter &amp; Co.</p>
+  <form id="login-form"><label for="l-email">Email</label><input id="l-email" type="email" required>
+  <label for="l-pass">Password</label><input id="l-pass" type="password" required>
+  <button class="btn btn-primary" style="width:100%">Log in</button><p class="msg err" id="login-msg"></p></form>
+</div>
+
+<div id="app" class="wrap hide">
+  <div class="top"><a class="brand" href="index.html">Chapter <i>&amp;</i> Co. <small style="font:500 .9rem var(--sans);color:var(--muted)">admin</small></a>
+  <button class="btn btn-ghost sm" id="logout">Log out</button></div>
+  <div class="tabs"><button class="tab on" data-t="groups">Circles</button><button class="tab" data-t="apps">Applicants</button><button class="tab" data-t="subs">Newsletter subscribers</button></div>
+  <div class="panel" id="p-groups"></div>
+  <div class="panel hide" id="p-apps"></div>
+  <div class="panel hide" id="p-subs"></div>
+</div>
+
+<dialog class="apply-dialog" id="g-dialog"><button class="dialog-close" type="button" id="g-close">×</button>
+<h2 id="g-title">Circle</h2>
+<form id="g-form">
+  <div class="row2"><div><label>Code</label><input name="code" required maxlength="3" placeholder="A"></div><div><label>Book title</label><input name="book_title" required></div></div>
+  <label>Author</label><input name="book_author">
+  <label>Category</label><input name="category" placeholder="Fiction, Non-fiction…">
+  <label>Description</label><textarea name="description" rows="3" style="width:100%"></textarea>
+  <label>Schedule</label><input name="schedule" placeholder="4 weeks · Starts 12 Jan">
+  <label>Cover image URL <span class="hint">(optional — empty = assets/group-x.png)</span></label><input name="cover_url">
+  <div class="row2" style="grid-template-columns:1fr 1fr"><div><label>Capacity</label><input name="capacity" type="number" min="1" required></div>
+  <div><label>Member count</label><select name="count_mode" style="width:100%"><option value="auto">Automatic (from applicants)</option><option value="manual">Manual</option></select></div></div>
+  <div id="manual-wrap" class="hide"><label>Manual member count</label><input name="manual_count" type="number" min="0"></div>
+  <label>WhatsApp group link <span class="hint">(emailed automatically to new members)</span></label><input name="join_link" placeholder="https://chat.whatsapp.com/…">
+  <label class="chk"><input type="checkbox" name="is_active"> Show on website</label>
+  <button class="btn btn-primary" style="width:100%;margin-top:18px">Save circle</button><p class="msg err" id="g-msg"></p>
+</form></dialog>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (d) => new Date(d).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+let G = [], A = [], S = [];
+
+function xlsx(name, rows) {
+  if (!rows.length) return alert('Nothing to export yet.');
+  const ws = XLSX.utils.json_to_sheet(rows), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Data'); XLSX.writeFile(wb, name);
+}
+async function show(on) { $('#login').classList.toggle('hide', on); $('#app').classList.toggle('hide', !on); if (on) loadAll(); }
+sb.auth.getSession().then(({ data }) => show(!!data.session));
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const { error } = await sb.auth.signInWithPassword({ email: $('#l-email').value, password: $('#l-pass').value });
+  if (error) $('#login-msg').textContent = 'Wrong email or password.'; else show(true);
+});
+$('#logout').onclick = async () => { await sb.auth.signOut(); show(false); };
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  ['groups', 'apps', 'subs'].forEach(k => $('#p-' + k).classList.toggle('hide', k !== t.dataset.t));
+});
+
+async function loadAll() {
+  const [g, a, s] = await Promise.all([
+    sb.from('groups').select('*').order('code'),
+    sb.from('applications').select('*, groups(code)').order('created_at', { ascending: false }),
+    sb.from('subscribers').select('*').order('created_at', { ascending: false })]);
+  G = g.data || []; A = a.data || []; S = s.data || [];
+  renderGroups(); renderApps(); renderSubs();
+}
+const cnt = (g) => g.count_mode === 'manual' ? g.manual_count : A.filter(x => x.group_id === g.id).length;
+
+function renderGroups() {
+  $('#p-groups').innerHTML = `<div class="bar-actions"><button class="btn btn-primary sm" id="add-g">+ Add circle</button></div>
+  <table><tr><th>Circle</th><th>Book</th><th>Members</th><th>Mode</th><th>Visible</th><th></th></tr>
+  ${G.map(g => `<tr><td><b>${esc(g.code)}</b></td><td>${esc(g.book_title)}<br><span class="hint">${esc(g.book_author)}</span></td>
+  <td>${cnt(g)} / ${g.capacity}</td><td>${g.count_mode}</td><td>${g.is_active ? 'Yes' : 'Hidden'}</td>
+  <td style="white-space:nowrap"><button class="btn btn-ghost sm" data-e="${g.id}">Edit</button> <button class="btn btn-ghost sm danger" data-d="${g.id}">Delete</button></td></tr>`).join('')}</table>`;
+  $('#add-g').onclick = () => openG();
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => openG(G.find(x => x.id === b.dataset.e)));
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => {
+    const g = G.find(x => x.id === b.dataset.d);
+    if (!confirm(`Delete Circle ${g.code}? Its applicants will be deleted too. This can't be undone.`)) return;
+    await sb.from('groups').delete().eq('id', g.id); loadAll();
+  });
+}
+const F = $('#g-form');
+F.count_mode.onchange = () => $('#manual-wrap').classList.toggle('hide', F.count_mode.value !== 'manual');
+function openG(g) {
+  F.reset(); F.dataset.id = g?.id || ''; $('#g-msg').textContent = '';
+  $('#g-title').textContent = g ? `Edit Circle ${g.code}` : 'New circle';
+  const v = g || { capacity: 12, count_mode: 'auto', manual_count: 0, is_active: true };
+  for (const k of ['code','book_title','book_author','category','description','schedule','cover_url','capacity','count_mode','manual_count','join_link']) F[k].value = v[k] ?? '';
+  F.is_active.checked = v.is_active; F.count_mode.onchange(); $('#g-dialog').showModal();
+}
+$('#g-close').onclick = () => $('#g-dialog').close();
+F.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const o = Object.fromEntries(new FormData(F));
+  o.code = o.code.trim().toUpperCase(); o.capacity = +o.capacity; o.manual_count = +o.manual_count || 0;
+  o.is_active = F.is_active.checked; o.cover_url = o.cover_url.trim() || null;
+  const q = F.dataset.id ? sb.from('groups').update(o).eq('id', F.dataset.id) : sb.from('groups').insert(o);
+  const { error } = await q;
+  if (error) { $('#g-msg').textContent = error.message.includes('duplicate') ? 'That circle code already exists.' : error.message; return; }
+  $('#g-dialog').close(); loadAll();
+});
+
+function renderApps() {
+  const sel = $('#f-group')?.value || '';
+  const rows = A.filter(a => !sel || a.group_id === sel);
+  $('#p-apps').innerHTML = `<div class="bar-actions"><select id="f-group"><option value="">All circles</option>${G.map(g => `<option value="${g.id}" ${g.id === sel ? 'selected' : ''}>Circle ${esc(g.code)} · ${esc(g.book_title)}</option>`).join('')}</select>
+  <button class="btn btn-primary sm" id="x-apps">Export to Excel</button><span class="hint">${rows.length} applicants</span></div>
+  <table><tr><th>Date</th><th>Circle</th><th>Book then</th><th>Name</th><th>Age</th><th>Email</th><th></th></tr>
+  ${rows.map(a => `<tr><td>${fmt(a.created_at)}</td><td>${esc(a.groups?.code)}</td><td>${esc(a.book_title)}</td><td>${esc(a.name)}</td><td>${a.age ?? ''}</td><td>${esc(a.email)}</td>
+  <td><button class="btn btn-ghost sm danger" data-da="${a.id}">Remove</button></td></tr>`).join('')}</table>`;
+  $('#f-group').onchange = renderApps;
+  $('#x-apps').onclick = () => xlsx('applicants.xlsx', rows.map(a => ({ Date: fmt(a.created_at), Circle: a.groups?.code, Book: a.book_title, Name: a.name, Age: a.age, Email: a.email })));
+  document.querySelectorAll('[data-da]').forEach(b => b.onclick = async () => { if (confirm('Remove this applicant?')) { await sb.from('applications').delete().eq('id', b.dataset.da); loadAll(); } });
+}
+function renderSubs() {
+  $('#p-subs').innerHTML = `<div class="bar-actions"><button class="btn btn-primary sm" id="x-subs">Export to Excel</button><span class="hint">${S.length} subscribers · send newsletters from your Brevo dashboard</span></div>
+  <table><tr><th>Date</th><th>Email</th><th></th></tr>${S.map(s => `<tr><td>${fmt(s.created_at)}</td><td>${esc(s.email)}</td><td><button class="btn btn-ghost sm danger" data-ds="${s.id}">Remove</button></td></tr>`).join('')}</table>`;
+  $('#x-subs').onclick = () => xlsx('subscribers.xlsx', S.map(s => ({ Date: fmt(s.created_at), Email: s.email })));
+  document.querySelectorAll('[data-ds]').forEach(b => b.onclick = async () => { if (confirm('Remove this subscriber?')) { await sb.from('subscribers').delete().eq('id', b.dataset.ds); loadAll(); } });
+}
+</script></body></html>

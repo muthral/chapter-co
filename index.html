@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Chapter & Co. is an online reading community. Pick the circle reading the book you want to talk about right now, and join while there's room.">
+  <meta name="theme-color" content="#efe4d3">
+  <meta property="og:title" content="Chapter & Co.">
+  <meta property="og:description" content="Small online reading circles. Pick the book, join the circle.">
+  <meta property="og:image" content="assets/cover-book.png">
+  <title>Chapter &amp; Co. — Online reading circles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Chapter &amp; Co. home">Chapter <i>&amp;</i> Co.</a>
+    <button class="menu-toggle" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    <nav class="nav" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#circles">Reading circles</a>
+      <a href="#newsletter">Newsletter</a>
+      <a class="nav-cta" href="#circles">Join a circle</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Pick the book you’re in the mood for. Find the circle reading it.</h1>
+        <p class="lead">Chapter &amp; Co. brings readers together in small, friendly online circles. Choose the circle whose current book you most want to talk about right now, as long as it still has a seat.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#circles">See what’s being read</a>
+          <a class="btn btn-ghost" href="#how">How it works</a>
+        </div>
+      </div>
+      <figure class="hero-art">
+        <img src="assets/cover-book.png" alt="A stack of books and a ceramic mug on a wooden table in warm morning light" fetchpriority="high">
+        <figcaption id="hero-count">Circles reading now</figcaption>
+      </figure>
+    </section>
+
+    <section class="how" id="how">
+      <h2>Three simple steps</h2>
+      <ol class="steps">
+        <li><span class="no">1</span><h3>Choose a circle</h3><p>See the book each circle is reading now, then join one that has open seats.</p></li>
+        <li><span class="no">2</span><h3>Read together</h3><p>Follow a gentle weekly reading plan, with guiding questions to help you notice, question, and reflect.</p></li>
+        <li><span class="no">3</span><h3>Share your thoughts</h3><p>Join relaxed online discussions with a facilitator. No expertise needed, just curiosity.</p></li>
+      </ol>
+      <p class="how-note">Circles keep their readers. When a circle finishes its book, it moves on to the next one, so the book you see here is always what that circle is reading today.</p>
+    </section>
+
+    <section class="circles" id="circles">
+      <div class="section-head">
+        <h2>Reading circles</h2>
+        <p>Each circle reads one book at a time and is capped so everyone gets a say. Pick by book, and by how much room is left.</p>
+      </div>
+      <div class="grid" id="group-grid" aria-live="polite">
+        <div class="card skeleton"></div><div class="card skeleton"></div><div class="card skeleton"></div>
+      </div>
+      <ul class="legend" aria-label="Seat availability">
+        <li><i class="dot ok"></i>Plenty of space</li>
+        <li><i class="dot mid"></i>Almost full</li>
+        <li><i class="dot full"></i>Full</li>
+      </ul>
+    </section>
+
+    <section class="newsletter" id="newsletter">
+      <div class="nl-inner">
+        <h2>Subscribe to our newsletter</h2>
+        <p>Book picks, new circle announcements, and short reading notes. Occasional, never noisy.</p>
+        <form id="newsletter-form" novalidate>
+          <label class="sr-only" for="email">Email address</label>
+          <input id="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+          <button class="btn btn-primary" type="submit">Subscribe</button>
+        </form>
+        <p class="msg" id="newsletter-message" role="status">Unsubscribe anytime.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="brand" href="#top">Chapter <i>&amp;</i> Co.</a>
+    <p>An independent online reading community.</p>
+    <span>© <span id="year"></span> Chapter &amp; Co.</span>
+  </footer>
+
+  <dialog class="apply-dialog" id="apply-dialog">
+    <button class="dialog-close" aria-label="Close" type="button">×</button>
+    <h2 id="dlg-title">Join a circle</h2>
+    <p class="dlg-book" id="dlg-book"></p>
+    <form id="apply-form">
+      <label for="a-name">Name</label>
+      <input id="a-name" name="name" placeholder="What should we call you?" autocomplete="name" required maxlength="80">
+      <div class="row2">
+        <div><label for="a-age">Age</label><input id="a-age" name="age" type="number" min="10" max="99" inputmode="numeric" required></div>
+        <div><label for="a-email">Email</label><input id="a-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+      </div>
+      <p class="fine">We’ll email you the link to the group chat right away. Your details are only used to run this circle.</p>
+      <button class="btn btn-primary" type="submit" id="apply-submit">Join this circle</button>
+      <p class="msg" id="apply-message" role="status"></p>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>
